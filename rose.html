@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roses for you</title>
+<meta name="claude:search" content="A bouquet of pink roses that turns into a QR code when swiped down. Scanning the code opens an animated love letter in an envelope. A romantic digital flower gift.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Gloock&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%}
+body{background:#fbe9f0;color:#4a0f2e;font-family:ui-monospace,Menlo,monospace;text-align:center;overflow-x:hidden}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;background:#fbe9f0}
+button{font:700 1.3rem Caveat,cursive;background:#d63a78;color:#fff;border:0;border-radius:99px;padding:8px 24px}
+#again{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+[hidden]{display:none!important}
+#env{width:min(82vw,340px);height:220px;background:#d63a78;position:relative;border-radius:8px;padding:0}
+#env::before{content:"";position:absolute;inset:0 0 40% 0;background:#b82a63;clip-path:polygon(0 0,100% 0,50% 100%)}
+#env span{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);font-size:3rem}
+.hint{font:500 1.5rem Caveat,cursive}
+#paper{width:min(86vw,420px);box-sizing:border-box;background:#fffdf9;color:#4a0f2e;border-radius:6px;padding:28px 24px;margin:24px 0;box-shadow:0 0 50px #d63a7880;font:500 1.65rem/1.45 Caveat,cursive;text-align:left;animation:rise 1s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(80px) scale(.85) rotate(-4deg)}}
+#paper span{opacity:0;transition:opacity .5s,transform .5s;display:inline-block;transform:translateY(8px)}
+#paper span.on{opacity:1;transform:none}
+.fall{position:fixed;top:-30px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+</style></head><body>
+<main id="bloom"><canvas id="c" role="button" tabindex="0" aria-label="Rose bouquet. Swipe down to turn it into a code."></canvas>
+<button id="again" hidden>See the roses again</button></main>
+<main id="letter" hidden>
+<button id="env" aria-label="Open the letter"><span>💌</span></button>
+<p class="hint" id="tap">Tap to open</p>
+<div id="paper" hidden></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+const LINK=location.href.split("#")[0];
+const $=id=>document.getElementById(id),cv=$('c'),x=cv.getContext('2d');
+const G=[...'iloveyou♥♥愛爱사랑प्या'],cache={},pts=[],R=Math.random;
+function sprite(ch,col){const k=ch+col;if(!cache[k]){const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d');g.fillStyle=col;g.globalAlpha=.5;g.fillRect(6,6,12,12);g.globalAlpha=1;g.font='bold 20px monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(ch,12,12);cache[k]=c}return cache[k]}
+function add(X,Y,Z,col,size){pts.push({X,Y,Z,s:size,img:sprite(G[R()*G.length|0],col),col,sx:(R()-.5)*700,sy:(R()-.5)*900,d:R()*.35,q:null})}
+function rose(cx,cy,cz,L,lean,tilt,spin){
+  const ct=Math.cos(tilt),st=Math.sin(tilt),cl=Math.cos(lean),sl=Math.sin(lean);
+  const put=(a,b,c,col,size)=>{const y=b*ct-c*st,z=b*st+c*ct;add(cx+a*cl-y*sl,cy+a*sl+y*cl,cz+z,col,size)};
+  [[.18,3,.8,16],[.38,3,.78,24],[.58,4,.7,30],[.8,5,.55,34],[1,5,.36,42]].forEach(([rad,count,high,num],layer)=>{
+    for(let k=0;k<count;k++){const t=spin+layer*2.4+k*6.283/count,half=3.6/count;
+      for(let i=0;i<num;i++){const rim=i%3===0,v=R()*2-1,u=rim?1:Math.sqrt(R()),top=u*(1-.28*v*v),ang=t+v*half,
+        r=L*rad*(.3+.7*Math.pow(top,.5))+(layer>2?L*.14*top*top*top:0),h=L*high*top-L*.12*layer;
+        put(Math.cos(ang)*r,-h,Math.sin(ang)*r,rim?(layer<2?'#f26b9f':'#ffb3cf'):u<.55?'#b81e5e':u<.8?'#e0407f':'#f4639b',9)}}
+  });
+}
+const heads=[[0,-175,-10,66,0,.75],[-78,-125,20,62,-.4,.8],[80,-130,15,62,.4,.8],[-40,-70,65,64,-.15,.95],[52,-62,60,60,.2,.95],[-112,-52,0,52,-.75,.7],[112,-55,-5,52,.75,.7]];
+heads.forEach(([a,b,c,L,lean,tilt],n)=>{rose(a,b,c,L*.78,lean,tilt+.15,n*.9);for(let i=0;i<55;i++){const u=R()*2-1,w=(R()*2-1)*11*(1-u*u),side=a<0?-1:1;add(a*.55+side*(8+u*22)-w*.4*side,b*.4+62-u*14+w,c*.5-8,i%5?"#3f8a5c":"#2c6a44",8)}for(let i=0;i<60;i++){const u=i/60,m=1-u;add(a*m*m+(R()-.5)*6,b*m*m+2*m*u*70+u*u*175+a*.25*u*u*u,c*m,R()<.3?'#4fae7c':'#236b49',7)}});
+for(let i=0;i<90;i++){const u=R(),side=i%2?1:-1,a=side*(30+45*(i%7)/7)*u;add(a+side*u*u*45+R()*6,95-140*u*(.6+R()*.4),R()*40-20,'#2f8a5c',8)}
+for(let i=0;i<300;i++){const u=R(),h=R()*2-1,y=-20+u*225,w=y<105?8+(105-y)*.95:8+(y-105)*.4;add(w*(i%3?Math.sign(h):h),y,30+R()*30,'#d79ab4',4.5)}
+for(let i=0;i<220;i++){const t=R()*6.28,side=i%2?1:-1;if(i<150)add(side*(24+Math.cos(t)*24)+R()*5,105+Math.sin(t)*13*side*Math.cos(t/2)+R()*5,75,'#b8376e',7);else{const u=R();add(side*u*38+R()*7,108+u*65,75,'#c9487e',7)}}
+let q,n,qn=[],p=0,target=0,startY=null,startP=0,W,H,S,frame=0,begun;
+function build(){
+  q=qrcode(0,'M');q.addData(LINK+'#letter');q.make();n=q.getModuleCount();
+  const order=[...pts.keys()].sort(()=>R()-.5);let k=0;
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))pts[order[k++]].q=[c,r];
+}
+function resize(){const d=Math.min(1.5,devicePixelRatio||1);W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);S=Math.min(W/340,H/520);
+  still.width=cv.width;still.height=cv.height;const g=still.getContext('2d');g.setTransform(d,0,0,d,0,0);
+  for(const o of pts){const per=600/(600-o.Z);o.px=W/2+o.X*per*S;o.py=H/2+o.Y*per*S;o.z2=o.s*S*per*1.15;g.drawImage(o.img,o.px-o.z2/2,o.py-o.z2/2,o.z2,o.z2)}
+}
+const still=document.createElement('canvas');
+pts.sort((a,b)=>a.Z-b.Z)
+function draw(t){
+  requestAnimationFrame(draw);if($('bloom').hidden)return;
+  if(cv.clientWidth&&(cv.clientWidth!==W||cv.clientHeight!==H))resize();
+  begun??=t;const born=(t-begun)/3000;
+  p+=(target-p)*(startY===null?.045:.4);if(Math.abs(target-p)<.002)p=target;
+  x.clearRect(0,0,W,H);x.textAlign='center';
+  const cell=Math.floor(Math.min(W*.84,H*.7)/n),left=(W-cell*n)/2,top=(H-cell*n)/2;
+  const cy=H/2;
+  if(p===0&&born>=1){x.globalAlpha=1;x.save();x.translate(W/2,cy+180*S);x.rotate(Math.sin(t/1600)*.025);x.drawImage(still,-W/2,-cy-180*S,W,H);x.restore()}
+  else if(p===1){x.globalAlpha=1;x.fillStyle='#2a0416';for(const o of pts)if(o.q)x.fillRect(left+o.q[0]*cell,top+o.q[1]*cell,cell,cell)}
+  else for(const o of pts){
+    let a=Math.max(0,Math.min(1,(born-o.d)/.65));a=1-(1-a)**3;
+    const z=o.z2,X=W/2+o.sx+(o.px-W/2-o.sx)*a,Y=cy+o.sy+(o.py-cy-o.sy)*a;
+    if(p===0){x.globalAlpha=1;x.drawImage(o.img,X-z/2,Y-z/2,z,z);continue}
+    if(!o.q){x.globalAlpha=Math.max(0,1-p*2.5);if(x.globalAlpha)x.drawImage(o.img,X-z/2,Y-z/2,z,z);continue}
+    let k=Math.max(0,Math.min(1,(p-o.d)/.65));k=k*k*(3-2*k);
+    const m=(u,v)=>u+(v-u)*k,size=m(z,cell),nx=m(X-z/2,left+o.q[0]*cell),ny=m(Y-z/2,top+o.q[1]*cell);
+    x.globalAlpha=1;
+    if(k<.6)x.drawImage(o.img,nx,ny,size,size);else{x.fillStyle=k<.85?o.col:'#2a0416';x.fillRect(nx,ny,size,size)}
+  }
+  x.globalAlpha=1;x.fillStyle='#4a0f2e';x.font='700 24px Caveat,cursive';
+  if(p===0&&born>=1)x.fillText('Swipe the roses down',W/2,H-30);
+  if(p===1)x.fillText('Screenshot this, then scan it',W/2,40);
+  $('again').hidden=p!==1;
+}
+cv.onpointerdown=e=>{startY=e.clientY;startP=target;cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(startY!==null)target=Math.max(0,Math.min(1,startP+(e.clientY-startY)/240))};
+cv.onpointerup=cv.onpointercancel=e=>{if(startY===null)return;const moved=e.clientY-startY;startY=null;target=Math.abs(moved)<6&&target<.5?1:target>.25?1:0};
+cv.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();target=1}};
+$('again').onclick=()=>target=0;
+const TEXT="Hiii babe ! It was our first Christmas together and u were my best gift. You make my life sooo much better and give me a reason to live and love thanks for being there for me\n\nI guarantee loyalty, love and life to u with these 3 Ls I wanna sayy Iloveyouusomuchh\n\nMwahhhh 💋";
+function fall(n,set){for(let i=0;i<n;i++){const e=document.createElement('i');e.className='fall';e.textContent=set[i%set.length];e.style.cssText=`left:${Math.random()*100}vw;font-size:${12+Math.random()*18}px;animation-duration:${4+Math.random()*5}s;animation-delay:${Math.random()*3}s`;document.body.append(e);e.onanimationend=()=>e.remove()}}
+$('env').onclick=()=>{
+  $('env').hidden=$('tap').hidden=true;
+  const P=$('paper');P.hidden=false;P.textContent='';
+  const words=TEXT.split(/( |\n)/);
+  words.forEach((w,i)=>{if(w===' '||w==='\n'){P.append(w==='\n'?document.createElement('br'):' ');return}const s=document.createElement('span');s.textContent=w;P.append(s);setTimeout(()=>s.classList.add('on'),700+i*110)});
+  fall(45,['🌸','❤️','💗','🌹']);
+  setTimeout(()=>fall(40,['❤️','💋','🌸']),700+words.length*110);
+};
+function route(){const l=location.hash==='#letter';$('letter').hidden=!l;$('bloom').hidden=l;if(l)fall(20,['🌸'])}
+addEventListener('hashchange',route);route();
+resize();addEventListener('resize',resize);
+build();requestAnimationFrame(draw);
+</script></body></html>
